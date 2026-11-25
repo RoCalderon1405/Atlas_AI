@@ -1,0 +1,74 @@
+{
+  "dataset": "Atlas AI Milestone 1 Task C starter retrieval set",
+  "notes": "Four answerable queries with frozen evidence labels plus two unscored insufficient-evidence prompts reserved for a future abstention evaluation. Labels are filename plus a verbatim passage longer than the splitter overlap, so each target resolves to at most one stored chunk.",
+  "questions": [
+    {
+      "id": "q1",
+      "kind": "single_document",
+      "scored": true,
+      "query": "When is it safe to delete an old log segment?",
+      "expected": [
+        {
+          "document": "ledger-compaction.md",
+          "quote": "Compaction may remove a log segment only after every record in it has a newer version in the active segment and the segment is older than the twelve-hour grace window"
+        }
+      ]
+    },
+    {
+      "id": "q2",
+      "kind": "single_document",
+      "scored": true,
+      "query": "How does the scheduler treat a tenant that still owes borrowed capacity when its traffic suddenly rises?",
+      "expected": [
+        {
+          "document": "quota-scheduler.md",
+          "quote": "If a tenant with outstanding debt suddenly increases traffic, the scheduler first spends the borrowed allowance at the normal refill rate and then moves that tenant's remaining requests into the scavenger class, behind every tenant whose balance is non-negative."
+        }
+      ]
+    },
+    {
+      "id": "q3",
+      "kind": "single_document",
+      "scored": true,
+      "query": "How should the read path respond when the membership filter reports that a key may be present?",
+      "expected": [
+        {
+          "document": "bloom-filter.md",
+          "quote": "A positive membership result is only a hint: the read path confirms every positive against the record index before returning data, while a negative result can skip the lookup entirely because the filter never emits false negatives."
+        }
+      ]
+    },
+    {
+      "id": "q4",
+      "kind": "multi_document",
+      "scored": true,
+      "query": "How are deleted records kept from reappearing during compaction, and how does repair confirm which ranges are safe to copy?",
+      "expected": [
+        {
+          "document": "ledger-compaction.md",
+          "quote": "The compactor preserves tombstones for seventy-two hours and then drops them only if a full checkpoint has advanced past their deletion sequence. A tombstone survives ordinary segment merging because replay must know that a key was removed; if a tombstone disappeared too early, an older value in a not-yet-rewritten segment could become visible again and resurrect the deleted key."
+        },
+        {
+          "document": "replica-repair.md",
+          "quote": "The coordinator walks both trees from the root and descends only into branches whose hashes differ. Repair then validates each candidate page checksum before copying it, which prevents a corrupted source page from being propagated to a healthy replica."
+        }
+      ]
+    },
+    {
+      "id": "q5",
+      "kind": "insufficient_evidence",
+      "scored": false,
+      "query": "What TLS cipher suite is required for traffic between storage nodes?",
+      "expected": [],
+      "note": "No corpus document specifies transport encryption or cipher selection. Reserved for future abstention scoring."
+    },
+    {
+      "id": "q6",
+      "kind": "insufficient_evidence",
+      "scored": false,
+      "query": "How many CPU cores does the compactor reserve during a merge?",
+      "expected": [],
+      "note": "The corpus gives a throughput throttle but no CPU-core reservation. Reserved for future abstention scoring."
+    }
+  ]
+}

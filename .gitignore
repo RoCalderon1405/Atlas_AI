@@ -1,0 +1,30 @@
+# Secrets and machine-local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*credentials.json
+*.local.json
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+
+# Node and build output
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Local application data and logs
+/local-data/
+/uploads/
+/vector-index/
+*.log
