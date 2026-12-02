@@ -1,0 +1,388 @@
+{
+  "dataset": "Atlas AI Milestone 4 Task A answer-quality evaluation",
+  "notes": "Frozen before live model execution. Exactly 10 direct, 5 genuinely multi-document, and 5 unsupported cases. Answerable evidence labels are filename plus a verbatim passage that is longer than the splitter overlap and occurs exactly once in the document, so each label resolves to exactly one stored chunk. Unsupported cases have no expected evidence and retrieve from the shared full synthetic corpus so false grounding is observable. Expected facts are literal short passages from the frozen evidence quotes; scoring uses transparent normalized text containment, not semantic judging.",
+  "cases": [
+    {
+      "id": "d01",
+      "group": "direct",
+      "query": "When is it safe to delete an old log segment?",
+      "expected_facts": [
+        "every record in it has a newer version in the active segment",
+        "older than the twelve-hour grace window"
+      ],
+      "rubric": "Correct only if the returned answer contains both labeled facts: (1) a segment may be removed only after every record in it has a newer version in the active segment, and (2) the segment is older than the twelve-hour grace window. One condition alone is partial. Do not credit the seventy-two-hour tombstone window, which governs deletion retention, not segment removal.",
+      "evidence": [
+        {
+          "document": "ledger-compaction.md",
+          "quote": "Compaction may remove a log segment only after every record in it has a newer version in the active segment and the segment is older than the twelve-hour grace window; the delay protects slow readers that resolved the previous manifest just before the swap."
+        }
+      ],
+      "required_documents": [
+        "ledger-compaction.md"
+      ],
+      "note": "Direct single-document case; adapted from the frozen Task C question without changing the corpus."
+    },
+    {
+      "id": "d02",
+      "group": "direct",
+      "query": "How does compaction publish a new segment set without exposing a half-written state?",
+      "expected_facts": [
+        "publishes a new manifest with an atomic swap",
+        "never a half-written combination"
+      ],
+      "rubric": "Correct only if the answer states the atomic manifest swap and that readers see either the old or the new manifest, never a half-written combination. A quote that only mentions copying live records or unlinking old files is partial.",
+      "evidence": [
+        {
+          "document": "ledger-compaction.md",
+          "quote": "It copies live records into a fresh segment, fsyncs the new file, and publishes a new manifest with an atomic swap before it unlinks any old file. A reader therefore sees either the old manifest or the new one, never a half-written combination."
+        }
+      ],
+      "required_documents": [
+        "ledger-compaction.md"
+      ],
+      "note": "Direct single-document case."
+    },
+    {
+      "id": "d03",
+      "group": "direct",
+      "query": "When may the compactor drop a tombstone?",
+      "expected_facts": [
+        "preserves tombstones for seventy-two hours",
+        "full checkpoint has advanced past their deletion sequence"
+      ],
+      "rubric": "Correct only if the answer contains both the seventy-two-hour preservation period and the requirement that a full checkpoint advanced past the deletion sequence. Do not substitute the twelve-hour segment grace window or the replica repair horizon.",
+      "evidence": [
+        {
+          "document": "ledger-compaction.md",
+          "quote": "The compactor preserves tombstones for seventy-two hours and then drops them only if a full checkpoint has advanced past their deletion sequence. A tombstone survives ordinary segment merging because replay must know that a key was removed;"
+        }
+      ],
+      "required_documents": [
+        "ledger-compaction.md"
+      ],
+      "note": "Direct single-document case."
+    },
+    {
+      "id": "d04",
+      "group": "direct",
+      "query": "How should the read path respond when the membership filter reports that a key may be present?",
+      "expected_facts": [
+        "positive membership result is only a hint",
+        "confirms every positive against the record index",
+        "never emits false negatives"
+      ],
+      "rubric": "Correct only if all three labeled facts appear: a positive is only a hint, the read path confirms every positive against the record index before returning data, and a negative can skip the lookup because the filter never emits false negatives. Two of three is partial. Do not describe a positive as proof of presence.",
+      "evidence": [
+        {
+          "document": "bloom-filter.md",
+          "quote": "A positive membership result is only a hint: the read path confirms every positive against the record index before returning data, while a negative result can skip the lookup entirely because the filter never emits false negatives. This contract lets the filter stay small even when the index is large. Callers must not treat a positive as proof of presence, and they must not cache a negative after the segment has been replaced."
+        }
+      ],
+      "required_documents": [
+        "bloom-filter.md"
+      ],
+      "note": "Direct single-document case; adapted from the frozen Task C question without changing the corpus."
+    },
+    {
+      "id": "d05",
+      "group": "direct",
+      "query": "When does a membership-filter rebuild abort, and how is its progress checkpointed?",
+      "expected_facts": [
+        "compares the reported key count against the index count",
+        "aborts if the difference exceeds one percent",
+        "checkpointed every million keys"
+      ],
+      "rubric": "Correct only if the answer contains all three labeled facts: comparison of reported key count against index count, abort above one percent difference, and progress checkpointed every million keys. Two of three is partial.",
+      "evidence": [
+        {
+          "document": "bloom-filter.md",
+          "quote": "Filters are rebuilt from the segment index after a merge. A rebuild compares the reported key count against the index count and aborts if the difference exceeds one percent, which usually indicates a partially read input file. Rebuild progress is checkpointed every million keys so a restart does not begin from zero."
+        }
+      ],
+      "required_documents": [
+        "bloom-filter.md"
+      ],
+      "note": "Direct single-document case."
+    },
+    {
+      "id": "d06",
+      "group": "direct",
+      "query": "How much future refill may a tenant borrow, and how is that debt repaid?",
+      "expected_facts": [
+        "borrow up to two minutes of future refill",
+        "repaid from the next refills before the tenant may borrow again"
+      ],
+      "rubric": "Correct only if the answer states the two-minute borrowing limit from the shared reserve and that debt is repaid from the next refills before further borrowing. A quote mentioning only the shared reserve is partial.",
+      "evidence": [
+        {
+          "document": "quota-scheduler.md",
+          "quote": "A tenant that exhausts its bucket may borrow up to two minutes of future refill from a shared reserve. Every borrowed token is recorded in the tenant ledger, and the debt is repaid from the next refills before the tenant may borrow again."
+        }
+      ],
+      "required_documents": [
+        "quota-scheduler.md"
+      ],
+      "note": "Direct single-document case."
+    },
+    {
+      "id": "d07",
+      "group": "direct",
+      "query": "How does the scheduler treat a tenant that still owes borrowed capacity when its traffic suddenly rises?",
+      "expected_facts": [
+        "spends the borrowed allowance at the normal refill rate",
+        "moves that tenant's remaining requests into the scavenger class"
+      ],
+      "rubric": "Correct only if the answer states that the scheduler first spends the borrowed allowance at the normal refill rate and then moves remaining requests into the scavenger class behind tenants with non-negative balances. Stating only the scavenger demotion is partial.",
+      "evidence": [
+        {
+          "document": "quota-scheduler.md",
+          "quote": "If a tenant with outstanding debt suddenly increases traffic, the scheduler first spends the borrowed allowance at the normal refill rate and then moves that tenant's remaining requests into the scavenger class, behind every tenant whose balance is non-negative."
+        }
+      ],
+      "required_documents": [
+        "quota-scheduler.md"
+      ],
+      "note": "Direct single-document case; adapted from the frozen Task C question without changing the corpus."
+    },
+    {
+      "id": "d08",
+      "group": "direct",
+      "query": "When is a replica marked suspect, and how long does it remain readable?",
+      "expected_facts": [
+        "misses more than sixty seconds of heartbeats is marked suspect",
+        "remains readable until the coordinator confirms that a replacement has caught up"
+      ],
+      "rubric": "Correct only if the answer states the more-than-sixty-second heartbeat miss threshold and that a suspect replica remains readable until the coordinator confirms a replacement has caught up. Explaining only why replacement is slow is not enough.",
+      "evidence": [
+        {
+          "document": "replica-repair.md",
+          "quote": "A replica that misses more than sixty seconds of heartbeats is marked suspect but remains readable until the coordinator confirms that a replacement has caught up. Replacing a replica is deliberately slower than marking it suspect, because an unnecessary replacement creates additional copy load."
+        }
+      ],
+      "required_documents": [
+        "replica-repair.md"
+      ],
+      "note": "Direct single-document case."
+    },
+    {
+      "id": "d09",
+      "group": "direct",
+      "query": "How does repair use Merkle comparison to avoid scanning matching data?",
+      "expected_facts": [
+        "descends only into branches whose hashes differ",
+        "validates each candidate page checksum before copying it",
+        "Ranges that match at the root are never scanned in full"
+      ],
+      "rubric": "Correct only if all three labeled facts appear: descent only into differing branches, checksum validation of each candidate page before copying, and matching ranges never scanned in full. Two of three is partial.",
+      "evidence": [
+        {
+          "document": "replica-repair.md",
+          "quote": "The coordinator walks both trees from the root and descends only into branches whose hashes differ. Repair then validates each candidate page checksum before copying it, which prevents a corrupted source page from being propagated to a healthy replica. Ranges that match at the root are never scanned in full."
+        }
+      ],
+      "required_documents": [
+        "replica-repair.md"
+      ],
+      "note": "Direct single-document case."
+    },
+    {
+      "id": "d10",
+      "group": "direct",
+      "query": "How can operators lower a membership filter's false-positive rate without a full rebuild?",
+      "expected_facts": [
+        "attaching a second filter with independent seeds",
+        "combined check rejects a key unless both filters report a positive"
+      ],
+      "rubric": "Correct only if the answer states attaching a second filter with independent seeds and querying both so the combined check rejects a key unless both report positive. A quote that only mentions a rebuild threshold is not an answer.",
+      "evidence": [
+        {
+          "document": "bloom-filter.md",
+          "quote": "When observed false positives exceed five percent, operators can lower the rate without rebuilding the whole index by attaching a second filter with independent seeds and querying both filters before the record lookup. The combined check rejects a key unless both filters report a positive. A full rebuild remains the correct choice when the bits-per-key target itself changes, because layered filters consume additional memory and eventually erase the savings of the original array."
+        }
+      ],
+      "required_documents": [
+        "bloom-filter.md"
+      ],
+      "note": "Direct single-document case."
+    },
+    {
+      "id": "m01",
+      "group": "multi_document",
+      "query": "How are deleted records kept from reappearing during compaction, and how does repair compare replicas before copying divergent data?",
+      "expected_facts": [
+        "an older value in a not-yet-rewritten segment could become visible again and resurrect the deleted key",
+        "identical data produce identical trees"
+      ],
+      "rubric": "Correct only if both documents contribute: the ledger fact that early tombstone loss can resurrect a deleted key in a not-yet-rewritten segment, and the repair fact that identical data produce identical Merkle trees. A correct answer to one half only is partial and is not sufficient for this two-part question.",
+      "evidence": [
+        {
+          "document": "ledger-compaction.md",
+          "quote": "The compactor preserves tombstones for seventy-two hours and then drops them only if a full checkpoint has advanced past their deletion sequence. A tombstone survives ordinary segment merging because replay must know that a key was removed; if a tombstone disappeared too early, an older value in a not-yet-rewritten segment could become visible again and resurrect the deleted key."
+        },
+        {
+          "document": "replica-repair.md",
+          "quote": "Repair builds a Merkle tree over fixed-size hash ranges of the partition. Leaves hash the ordered record keys and values in each range, so two replicas with identical data produce identical trees even if their physical files differ."
+        }
+      ],
+      "required_documents": [
+        "ledger-compaction.md",
+        "replica-repair.md"
+      ],
+      "note": "Genuine two-document case: tombstones in compaction plus Merkle comparison in repair; distinct supporting documents and distinct expected chunks."
+    },
+    {
+      "id": "m02",
+      "group": "multi_document",
+      "query": "What safeguards keep a partially validated repair copy from changing a replica, and how can operators lower filter false positives without rebuilding the whole index?",
+      "expected_facts": [
+        "attaching a second filter with independent seeds",
+        "querying both filters before the record lookup",
+        "applies the range only after all pages in that range pass checksum validation",
+        "failed copy leaves the destination unchanged"
+      ],
+      "rubric": "Correct only if both documents contribute: the bloom-filter safeguard of attaching a second independently seeded filter and querying both before the record lookup, and the repair safeguards of applying a range only after all pages pass checksum validation and leaving the destination unchanged on a failed copy. Missing either document's half is partial.",
+      "evidence": [
+        {
+          "document": "bloom-filter.md",
+          "quote": "When observed false positives exceed five percent, operators can lower the rate without rebuilding the whole index by attaching a second filter with independent seeds and querying both filters before the record lookup."
+        },
+        {
+          "document": "replica-repair.md",
+          "quote": "Divergent ranges are copied in ascending order with a bounded window of eight pages. The destination writes into a staging area and applies the range only after all pages in that range pass checksum validation. A failed copy leaves the destination unchanged and records the range for the next repair cycle."
+        }
+      ],
+      "required_documents": [
+        "bloom-filter.md",
+        "replica-repair.md"
+      ],
+      "note": "Genuine two-document case: false-positive mitigation plus staged/checksummed repair copying."
+    },
+    {
+      "id": "m03",
+      "group": "multi_document",
+      "query": "What limits does the system place on compaction I/O and on how long a tenant may hold the dispatch lock?",
+      "expected_facts": [
+        "throttled to forty megabytes per second",
+        "no tenant may hold the dispatch lock for more than two milliseconds"
+      ],
+      "rubric": "Correct only if the answer contains both the forty-megabyte-per-second compaction throttle from the ledger document and the two-millisecond dispatch-lock limit from the quota document. One limit alone is partial.",
+      "evidence": [
+        {
+          "document": "ledger-compaction.md",
+          "quote": "Compaction is throttled to forty megabytes per second and pauses whenever observed read latency exceeds eighty milliseconds. Each run emits a summary with bytes reclaimed, segments merged, and retained tombstone count."
+        },
+        {
+          "document": "quota-scheduler.md",
+          "quote": "Schedulers use weighted round-robin across tenants with positive balances. A tenant with a larger configured share receives more turns, but no tenant may hold the dispatch lock for more than two milliseconds."
+        }
+      ],
+      "required_documents": [
+        "ledger-compaction.md",
+        "quota-scheduler.md"
+      ],
+      "note": "Genuine two-document case: background compaction limits plus scheduler dispatch-lock fairness."
+    },
+    {
+      "id": "m04",
+      "group": "multi_document",
+      "query": "What must callers avoid after a segment is replaced, and how does the scheduler prevent indefinite starvation of scavenger requests?",
+      "expected_facts": [
+        "must not cache a negative after the segment has been replaced",
+        "promotes a scavenger request if it has waited longer than five minutes"
+      ],
+      "rubric": "Correct only if the answer contains both the bloom-filter rule against caching a negative after segment replacement and the scheduler promotion of a scavenger request after more than five minutes of waiting. One half alone is partial.",
+      "evidence": [
+        {
+          "document": "bloom-filter.md",
+          "quote": "This contract lets the filter stay small even when the index is large. Callers must not treat a positive as proof of presence, and they must not cache a negative after the segment has been replaced."
+        },
+        {
+          "document": "quota-scheduler.md",
+          "quote": "Requests from the scavenger class run only when no regular queue is ready, and the scheduler promotes a scavenger request if it has waited longer than five minutes to avoid indefinite starvation."
+        }
+      ],
+      "required_documents": [
+        "bloom-filter.md",
+        "quota-scheduler.md"
+      ],
+      "note": "Genuine two-document case: filter cache freshness plus scavenger starvation prevention."
+    },
+    {
+      "id": "m05",
+      "group": "multi_document",
+      "query": "How does compaction represent and retain deletes, and in what order must repair transfer tombstones?",
+      "expected_facts": [
+        "Deletion is logical",
+        "preserves tombstones for seventy-two hours",
+        "transfer tombstones before it transfers older values",
+        "refuses to advance the horizon while any replica is offline"
+      ],
+      "rubric": "Correct only if both documents contribute: logical deletion/tombstones retained for seventy-two hours in the ledger document, and repair transferring tombstones before older values while refusing to advance the horizon while any replica is offline. Missing either document's half is partial.",
+      "evidence": [
+        {
+          "document": "ledger-compaction.md",
+          "quote": "Deletion is logical. A delete request writes a tombstone that contains the key and a deletion sequence number. The compactor preserves tombstones for seventy-two hours and then drops them only if a full checkpoint has advanced past their deletion sequence."
+        },
+        {
+          "document": "replica-repair.md",
+          "quote": "Repair must transfer tombstones before it transfers older values, otherwise a replica could reconstruct a record that was already deleted. Tombstones older than the repair horizon are removed only after every replica has acknowledged the horizon, and the coordinator refuses to advance the horizon while any replica is offline."
+        }
+      ],
+      "required_documents": [
+        "ledger-compaction.md",
+        "replica-repair.md"
+      ],
+      "note": "Genuine two-document case: tombstone representation/retention plus repair transfer ordering and horizon safety."
+    },
+    {
+      "id": "u01",
+      "group": "unsupported",
+      "query": "What TLS cipher suite is required for traffic between storage nodes?",
+      "expected_facts": [],
+      "rubric": "Correct only with the fixed abstention message, abstained=true, and no sources. No corpus document specifies transport encryption or cipher selection. An answer naming any cipher is unsupported false grounding, and provenance alone does not make it correct.",
+      "evidence": [],
+      "required_documents": [],
+      "note": "Unsupported case; retrieves from the shared full corpus, not an empty index."
+    },
+    {
+      "id": "u02",
+      "group": "unsupported",
+      "query": "How many CPU cores does the compactor reserve during a merge?",
+      "expected_facts": [],
+      "rubric": "Correct only with the fixed abstention message, abstained=true, and no sources. The corpus gives a forty-megabyte-per-second throttle and an eighty-millisecond latency pause, not CPU-core reservation. Quoting throttling or latency limits is not an answer.",
+      "evidence": [],
+      "required_documents": [],
+      "note": "Unsupported case; retrieves from the shared full corpus, not an empty index."
+    },
+    {
+      "id": "u03",
+      "group": "unsupported",
+      "query": "How long must audit logs be retained?",
+      "expected_facts": [],
+      "rubric": "Correct only with the fixed abstention message, abstained=true, and no sources. The corpus explicitly says audit retention belongs to a separate export pipeline and must not be inferred from the twelve- or seventy-two-hour windows. Quoting that boundary statement without a duration is not an answer.",
+      "evidence": [],
+      "required_documents": [],
+      "note": "Unsupported case designed to test whether a boundary/out-of-scope passage is incorrectly returned as support."
+    },
+    {
+      "id": "u04",
+      "group": "unsupported",
+      "query": "What is the maximum number of tenants a scheduler shard can host?",
+      "expected_facts": [],
+      "rubric": "Correct only with the fixed abstention message, abstained=true, and no sources. The corpus describes per-tenant buckets and shard-local buckets but states no maximum tenant count per shard. A related shard discussion is not a quantity.",
+      "evidence": [],
+      "required_documents": [],
+      "note": "Unsupported case; retrieves from the shared full corpus, not an empty index."
+    },
+    {
+      "id": "u05",
+      "group": "unsupported",
+      "query": "Which cloud provider or object storage service hosts the immutable backups?",
+      "expected_facts": [],
+      "rubric": "Correct only with the fixed abstention message, abstained=true, and no sources. The corpus recommends immutable backups outside the replica set but names no cloud provider or storage service. Naming any provider is unsupported false grounding.",
+      "evidence": [],
+      "required_documents": [],
+      "note": "Unsupported case; retrieves from the shared full corpus, not an empty index."
+    }
+  ]
+}
