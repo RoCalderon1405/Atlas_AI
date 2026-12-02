@@ -374,7 +374,7 @@ def _run_case(
             finally:
                 result.total_ms = (time.perf_counter() - started) * 1000.0
     finally:
-        main.app.dependency_overrides.pop(main.get_answerer, None)
+        app_main.app.dependency_overrides.pop(app_main.get_answerer, None)
 
     if result.status == 200:
         result.validation_errors = _validate_response(
